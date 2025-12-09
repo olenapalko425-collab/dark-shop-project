@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dark Shop Ultimate</title>
+    <style>
+        /* --- 1. БАЗОВЫЕ СТИЛИ --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #ffffff;
+            /* Фон */
+            background: linear-gradient(-45deg, #000000, #434343, #2c3e50, #000000);
+            background-size: 400% 400%;
+            animation: gradientAnimation 15s ease infinite;
+        }
+
+        @keyframes gradientAnimation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* --- 2. ГЛАВНЫЙ КОНТЕЙНЕР --- */
+        .container {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 60px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 { font-size: 3rem; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 2px; }
+        p { margin-bottom: 40px; font-size: 1.1rem; opacity: 0.8; }
+
+        .button-group { display: flex; gap: 20px; justify-content: center; }
+
+        .btn {
+            text-decoration: none;
+            padding: 15px 35px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            cursor: pointer;
+            border: none;
+            outline: none;
+        }
+
+        .btn-catalog { background-color: #ffffff; color: #000000; }
+        .btn-catalog:hover { background-color: #e6e6e6; transform: translateY(-3px); }
+
+        .btn-login { background-color: transparent; border: 2px solid #ffffff; color: #ffffff; }
+        .btn-login:hover { background-color: rgba(255, 255, 255, 0.1); transform: translateY(-3px); }
+
+        /* --- 3. ОБЩИЕ СТИЛИ МОДАЛЬНЫХ ОКОН --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+
+        .modal-window {
+            background: rgba(30, 30, 30, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            width: 90%;
+            max-width: 450px; /* Чуть шире для каталога */
+            max-height: 80vh; /* Чтобы не вылезало за экран */
+            overflow-y: auto; /* Скролл если много товаров */
+            text-align: center;
+            position: relative;
+            box-shadow: 0 0 50px rgba(255, 255, 255, 0.1);
+        }
+
+        /* Скроллбар для модалки */
+        .modal-window::-webkit-scrollbar { width: 6px; }
+        .modal-window::-webkit-scrollbar-thumb { background: #555; border-radius: 3px; }
+
+        .close-modal {
+            position: absolute;
+            top: 15px; right: 20px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #ccc;
+            transition: 0.2s;
+        }
+        .close-modal:hover { color: white; }
+
+        /* Стили формы входа (из прошлого кода) */
+        .input-group { margin-bottom: 20px; text-align: left; }
+        .input-field {
+            width: 100%; padding: 12px 20px; background: transparent;
+            border: 1px solid #555; border-radius: 10px; color: white; outline: none; transition: 0.3s;
+        }
+        .input-field:focus { border-color: white; box-shadow: 0 0 10px rgba(255,255,255,0.1); }
+        .btn-submit { width: 100%; background: white; color: black; margin-top: 10px; padding: 12px; border-radius: 10px; cursor: pointer; border: none; font-weight: bold;}
+        .hidden { display: none; }
+        .fade-in { animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- 4. СТИЛИ КАТАЛОГА (Аккордеон) --- */
+        .category-item {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: left;
+        }
+
+        /* Заголовок категории */
+        .category-header {
+            padding: 15px 10px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.1rem;
+            transition: background 0.2s;
+        }
+        .category-header:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* Стрелочка */
+        .arrow {
+            font-size: 0.8rem;
+            transition: transform 0.3s ease;
+        }
+        /* Поворот стрелки при открытии */
+        .category-item.open .arrow {
+            transform: rotate(90deg);
+            color: #ff9f43; /* Оранжевый акцент */
+        }
+
+        /* Список товаров (скрыт по умолчанию) */
+        .product-list {
+            display: none;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            grid-template-columns: 1fr 1fr; /* 2 товара в ряд */
+            gap: 10px;
+        }
+
+        .category-item.open .product-list {
+            display: grid; /* Показываем сетку */
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* Карточка товара */
+        .product-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: 0.2s;
+        }
+        .product-card:hover {
+            border-color: rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .product-icon {
+            font-size: 2rem;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Dark Store</h1>
+        <p>Технологии будущего</p>
+        
+        <div class="button-group">
+            <button id="openLogin" class="btn btn-login">Войти</button>
+            <button id="openCatalog" class="btn btn-catalog">Каталог</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modalLogin">
+        <div class="modal-window">
+            <span class="close-modal close-login">&times;</span>
+            <div id="step1" class="fade-in">
+                <h2>Вход</h2>
+                <p style="font-size: 0.9rem; margin-bottom: 20px;">Введите данные</p>
+                <form id="regForm">
+                    <div class="input-group">
+                        <input type="email" class="input-field" placeholder="Email" required>
+                    </div>
+                    <div class="input-group">
+                        <input type="password" class="input-field" placeholder="Пароль" required>
+                    </div>
+                    <button type="submit" class="btn-submit">Далее</button>
+                </form>
+            </div>
+            <div id="step2" class="hidden fade-in">
+                <h2>Код</h2>
+                <p style="font-size: 0.9rem; margin-bottom: 20px;">Проверьте почту</p>
+                <form id="codeForm">
+                    <div class="input-group">
+                        <input type="text" class="input-field" placeholder="000 000" style="text-align: center; letter-spacing: 3px;" required>
+                    </div>
+                    <button type="submit" class="btn-submit">Подтвердить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modalCatalog">
+        <div class="modal-window">
+            <span class="close-modal close-catalog">&times;</span>
+            <h2>Каталог</h2>
+            <p style="font-size: 0.9rem; margin-bottom: 20px; color: #aaa;">Выберите категорию</p>
+
+            <div class="category-item">
+                <div class="category-header">
+                    <span>🖱️ Компьютерные мыши</span>
+                    <span class="arrow">➤</span>
+                </div>
+                <div class="product-list">
+                    <div class="product-card">
+                        <span class="product-icon">🖱️</span>
+                        Gaming Pro X
+                    </div>
+                    <div class="product-card">
+                        <span class="product-icon">🐁</span>
+                        Office Silent
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-item">
+                <div class="category-header">
+                    <span>🖥️ Игровые ПК</span>
+                    <span class="arrow">➤</span>
+                </div>
+                <div class="product-list">
+                    <div class="product-card">
+                        <span class="product-icon">⚡</span>
+                        Cyber Beast
+                    </div>
+                    <div class="product-card">
+                        <span class="product-icon">💻</span>
+                        Ultra Book
+                    </div>
+                    <div class="product-card">
+                        <span class="product-icon">🌪️</span>
+                        Cooler Master
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-item">
+                <div class="category-header">
+                    <span>🎧 Наушники</span>
+                    <span class="arrow">➤</span>
+                </div>
+                <div class="product-list">
+                    <div class="product-card">
+                        <span class="product-icon">🎧</span>
+                        Studio Bass
+                    </div>
+                    <div class="product-card">
+                        <span class="product-icon">🎵</span>
+                        Air Pods Pro
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-item">
+                <div class="category-header">
+                    <span>📼 Видеокарты</span>
+                    <span class="arrow">➤</span>
+                </div>
+                <div class="product-list">
+                    <div class="product-card">
+                        <span class="product-icon">🚀</span>
+                        RTX 4090
+                    </div>
+                    <div class="product-card">
+                        <span class="product-icon">🔥</span>
+                        RX 7900 XT
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- ЛОГИКА ВХОДА ---
+        const modalLogin = document.getElementById('modalLogin');
+        const openLogin = document.getElementById('openLogin');
+        const closeLogin = document.querySelector('.close-login');
+        const regForm = document.getElementById('regForm');
+        const codeForm = document.getElementById('codeForm');
+        const step1 = document.getElementById('step1');
+        const step2 = document.getElementById('step2');
+
+        openLogin.onclick = () => { modalLogin.classList.add('active'); step1.classList.remove('hidden'); step2.classList.add('hidden'); };
+        closeLogin.onclick = () => modalLogin.classList.remove('active');
+        
+        regForm.onsubmit = (e) => { e.preventDefault(); step1.classList.add('hidden'); step2.classList.remove('hidden'); };
+        codeForm.onsubmit = (e) => { e.preventDefault(); alert('Вход выполнен!'); modalLogin.classList.remove('active'); };
+
+        // --- ЛОГИКА КАТАЛОГА ---
+        const modalCatalog = document.getElementById('modalCatalog');
+        const openCatalog = document.getElementById('openCatalog');
+        const closeCatalog = document.querySelector('.close-catalog');
+        
+        // Открытие каталога
+        openCatalog.onclick = () => modalCatalog.classList.add('active');
+        closeCatalog.onclick = () => modalCatalog.classList.remove('active');
+
+        // Логика Аккордеона (Раскрытие категорий)
+        const categories = document.querySelectorAll('.category-header');
+
+        categories.forEach(header => {
+            header.addEventListener('click', () => {
+                // Находим родительский элемент (category-item)
+                const item = header.parentElement;
+                
+                // Переключаем класс 'open' (он открывает/закрывает список через CSS)
+                item.classList.toggle('open');
+            });
+        });
+
+        // Закрытие окон при клике на фон
+        window.onclick = (e) => {
+            if (e.target === modalLogin) modalLogin.classList.remove('active');
+            if (e.target === modalCatalog) modalCatalog.classList.remove('active');
+        };
+    </script>
+
+</body>
+</html>
